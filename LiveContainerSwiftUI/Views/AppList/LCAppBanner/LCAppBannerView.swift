@@ -8,6 +8,9 @@ import UIKit
 
 final class LCAppBannerRootView: UIView {
     static let bannerHeight: CGFloat = 88
+    static let gridHeight: CGFloat = 96
+
+    private let isGrid: Bool
 
     let runControl = LCAppBannerRunControl()
 
@@ -25,17 +28,88 @@ final class LCAppBannerRootView: UIView {
     private let detailStack = UIStackView()
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: Self.bannerHeight)
+        CGSize(width: UIView.noIntrinsicMetric, height: isGrid ? Self.gridHeight : Self.bannerHeight)
     }
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        setupView()
+    init(isGrid: Bool) {
+        self.isGrid = isGrid
+        super.init(frame: .zero)
+        if isGrid {
+            setupGridView()
+        } else {
+            setupView()
+        }
     }
 
     required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        setupView()
+        return nil
+    }
+
+    /// Home Screen style cell: icon with the name below. Tapping anywhere launches the app.
+    private func setupGridView() {
+        isOpaque = false
+        backgroundColor = .clear
+        layer.cornerRadius = 16
+        layer.cornerCurve = .continuous
+        isAccessibilityElement = true
+
+        iconImageView.contentMode = .scaleAspectFit
+        iconImageView.layer.cornerRadius = 14
+        iconImageView.layer.cornerCurve = .continuous
+        iconImageView.clipsToBounds = true
+
+        configureLabel(nameLabel, font: .systemFont(ofSize: 12))
+        nameLabel.textAlignment = .center
+
+        let badgeStack = UIStackView(arrangedSubviews: [sharedBadge, jitBadge, bit32Badge, lockBadge])
+        badgeStack.spacing = 2
+
+        // only shown as a progress indicator while signing
+        runControl.isUserInteractionEnabled = false
+
+        for view in [iconImageView, nameLabel, badgeStack, runControl] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+
+        NSLayoutConstraint.activate([
+            iconImageView.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            iconImageView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            iconImageView.widthAnchor.constraint(equalToConstant: 64),
+            iconImageView.heightAnchor.constraint(equalToConstant: 64),
+
+            nameLabel.topAnchor.constraint(equalTo: iconImageView.bottomAnchor, constant: 6),
+            nameLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            nameLabel.trailingAnchor.constraint(equalTo: trailingAnchor),
+
+            badgeStack.topAnchor.constraint(equalTo: iconImageView.topAnchor, constant: -6),
+            badgeStack.trailingAnchor.constraint(equalTo: iconImageView.trailingAnchor, constant: 6),
+
+            runControl.centerXAnchor.constraint(equalTo: iconImageView.centerXAnchor),
+            runControl.centerYAnchor.constraint(equalTo: iconImageView.centerYAnchor),
+            runControl.widthAnchor.constraint(equalToConstant: 40),
+            runControl.heightAnchor.constraint(equalToConstant: 40)
+        ])
+    }
+
+    private func updateGridIcon(pressed: Bool) {
+        guard isGrid else { return }
+        iconImageView.alpha = pressed || !runControl.isEnabled ? 0.5 : 1
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        updateGridIcon(pressed: true)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        updateGridIcon(pressed: false)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        updateGridIcon(pressed: false)
     }
 
     private func setupView() {
@@ -168,7 +242,16 @@ final class LCAppBannerRootView: UIView {
             accessibilityParts.append(model.uiRemark)
         }
         accessibilityParts.append(model.uiSelectedContainer?.name ?? "lc.appBanner.noDataFolder".loc)
-        detailStack.accessibilityLabel = accessibilityParts.joined(separator: ", ")
+        let description = accessibilityParts.joined(separator: ", ")
+        detailStack.accessibilityLabel = description
+
+        if isGrid {
+            runControl.isHidden = !model.isSigningInProgress
+            updateGridIcon(pressed: false)
+            accessibilityLabel = description
+            accessibilityValue = runControl.accessibilityValue
+            accessibilityTraits = runControl.accessibilityTraits
+        }
     }
 
     private static func extractMainHueColor(appInfo: LCAppInfo, icon: UIImage, darkModeIcon: Bool) -> UIColor {

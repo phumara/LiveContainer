@@ -6,7 +6,33 @@
 import SwiftUI
 
 struct LCAppSkeletonBanner: View {
+    let isGrid: Bool
+
     var body: some View {
+        if isGrid {
+            gridBody
+        } else {
+            listBody
+        }
+    }
+
+    private var gridBody: some View {
+        VStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 14)
+                .fill(Color.gray.opacity(0.3))
+                .frame(width: 64, height: 64)
+
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color.gray.opacity(0.3))
+                .frame(width: 48, height: 10)
+        }
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        .frame(height: LCAppBannerRootView.gridHeight, alignment: .top)
+        .contentShape(Rectangle())
+    }
+
+    private var listBody: some View {
         HStack {
             RoundedRectangle(cornerRadius: 13)
                 .fill(Color.gray.opacity(0.3))

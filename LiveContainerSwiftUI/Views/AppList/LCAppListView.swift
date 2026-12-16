@@ -81,6 +81,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     @AppStorage("LCMultitaskMode", store: LCUtils.appGroupUserDefault) var multitaskMode: MultitaskMode = .virtualWindow
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) private var darkModeIcon = false
     
+    @AppStorage("LCAppListGridView", store: LCUtils.appGroupUserDefault) private var isGridView = false
+    
     @State private var isViewAppeared = false
     
     @ObservedObject var searchContext: SearchContext = SearchContext()
@@ -120,6 +122,15 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         _installOptions = State(initialValue: [])
     }
     
+    @ViewBuilder
+    private func appCollection<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if isGridView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 12)], spacing: 12, content: content)
+        } else {
+            LazyVStack(spacing: 10, content: content)
+        }
+    }
+    
     var body: some View {
         NavigationView {
             ScrollView {
@@ -131,9 +142,9 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 })
                 .hidden()
                 
-                LazyVStack(spacing: 10) {
+                appCollection {
                     ForEach(filteredApps, id: \.self) { app in
-                        LCAppBanner(appModel: app, delegate: self)
+                        LCAppBanner(appModel: app, delegate: self, isGrid: isGridView)
                     }
                     .transition(.scale)
                 }
@@ -143,18 +154,19 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 VStack {
                     if LCUtils.appGroupUserDefault.bool(forKey: "LCStrictHiding") {
                         if sharedModel.isHiddenAppUnlocked {
-                            LazyVStack {
+                            VStack {
                                 HStack {
                                     Text("lc.appList.hiddenApps".loc)
                                         .font(.system(.title2).bold())
                                     Spacer()
                                 }
                                 
-                                ForEach(filteredHiddenApps, id: \.self) { app in
-                                    LCAppBanner(appModel: app, delegate: self)
+                                appCollection {
+                                    ForEach(filteredHiddenApps, id: \.self) { app in
+                                        LCAppBanner(appModel: app, delegate: self, isGrid: isGridView)
+                                    }
+                                    .transition(.scale)
                                 }
-                                .transition(.scale)
-                                
                             }
                             .padding()
                             .transition(.opacity)
@@ -166,22 +178,25 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                             }
                         }
                     } else if sharedModel.hiddenApps.count > 0 {
-                        LazyVStack {
+                        VStack {
                             HStack {
                                 Text("lc.appList.hiddenApps".loc)
                                     .font(.system(.title2).bold())
                                 Spacer()
                             }
-                            ForEach(filteredHiddenApps, id: \.self) { app in
-                                if sharedModel.isHiddenAppUnlocked {
-                                    LCAppBanner(appModel: app, delegate: self)
-                                } else {
-                                    LCAppSkeletonBanner()
+                            appCollection {
+                                ForEach(filteredHiddenApps, id: \.self) { app in
+                                    if sharedModel.isHiddenAppUnlocked {
+                                        LCAppBanner(appModel: app, delegate: self, isGrid: isGridView)
+                                    } else {
+                                        // only on the placeholder, so it can't compete with tap-to-launch in the grid
+                                        LCAppSkeletonBanner(isGrid: isGridView)
+                                            .onTapGesture {
+                                                Task { await authenticateUser() }
+                                            }
+                                    }
                                 }
-                            }
-                            .animation(.easeInOut, value: sharedModel.isHiddenAppUnlocked)
-                            .onTapGesture {
-                                Task { await authenticateUser() }
+                                .animation(.easeInOut, value: sharedModel.isHiddenAppUnlocked)
                             }
                         }
                         .padding()
@@ -279,6 +294,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Picker("View as", selection: $isGridView) {
+                            Label("lc.appList.view.list".loc, systemImage: "list.bullet").tag(false)
+                            Label("lc.appList.view.grid".loc, systemImage: "square.grid.2x2").tag(true)
+                        }
+                        Divider()
                         Picker("Sort by", selection: $sharedAppSortManager.appSortType) {
                             ForEach(AppSortType.allCases, id: \.self) { sortType in
                                 Label(sortType.displayName, systemImage: sortType.systemImage)

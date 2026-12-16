@@ -17,12 +17,15 @@ struct LCAppBannerConfiguration {
 final class LCAppBannerViewController: UIViewController, UIContextMenuInteractionDelegate, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
         
     private let delegate: LCAppBannerDelegate
-    private let bannerView = LCAppBannerRootView()
+    private let isGrid: Bool
+    private let bannerView: LCAppBannerRootView
     private var configuration: LCAppBannerConfiguration
     private var exportTemporaryDirectory: URL?
     
-    init(delegate: LCAppBannerDelegate, config: LCAppBannerConfiguration) {
+    init(delegate: LCAppBannerDelegate, config: LCAppBannerConfiguration, isGrid: Bool) {
         self.delegate = delegate
+        self.isGrid = isGrid
+        self.bannerView = LCAppBannerRootView(isGrid: isGrid)
         self.configuration = config
         super.init(nibName: nil, bundle: nil)
     }
@@ -38,9 +41,15 @@ final class LCAppBannerViewController: UIViewController, UIContextMenuInteractio
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        preferredContentSize = CGSize(width: 0, height: LCAppBannerRootView.bannerHeight)
-        bannerView.runControl.addTarget(self, action: #selector(runButtonTapped), for: .touchUpInside)
+        preferredContentSize = CGSize(width: 0, height: bannerView.intrinsicContentSize.height)
         bannerView.addInteraction(UIContextMenuInteraction(delegate: self))
+
+        if isGrid {
+            bannerView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(runButtonTapped)))
+            return
+        }
+
+        bannerView.runControl.addTarget(self, action: #selector(runButtonTapped), for: .touchUpInside)
 
         let doubleTapGesture = UITapGestureRecognizer(target: self, action: #selector(bannerDoubleTapped))
         doubleTapGesture.numberOfTapsRequired = 2
@@ -92,6 +101,10 @@ final class LCAppBannerViewController: UIViewController, UIContextMenuInteractio
     }
 
     @objc private func runButtonTapped() {
+        guard bannerView.runControl.isEnabled else {
+            return
+        }
+
         if #available(iOS 16.0, *),
            let currentDataFolder = configuration.model.uiSelectedContainer?.folderName,
            MultitaskManager.isUsing(container: currentDataFolder) {

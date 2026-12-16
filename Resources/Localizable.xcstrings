@@ -5500,6 +5500,28 @@
         }
       }
     },
+    "lc.appList.view.grid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid"
+          }
+        }
+      }
+    },
+    "lc.appList.view.list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        }
+      }
+    },
     "lc.appList.urlFileIsNotIpaError" : {
       "extractionState" : "manual",
       "localizations" : {
