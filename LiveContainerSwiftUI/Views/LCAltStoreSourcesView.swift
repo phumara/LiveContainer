@@ -959,7 +959,7 @@ private struct LCSourceAppBanner: View {
     let source: AltStoreSource
     let installAction: (AltStoreSourceApp) -> Void
     
-    @AppStorage("dynamicColors") private var dynamicColors = true
+    @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) private var dynamicColors = false
     @Environment(\.colorScheme) var colorScheme
     
     private var primaryColor: Color {
@@ -1053,7 +1053,7 @@ private struct LCSourceAppBanner: View {
         .padding()
         .frame(height: 88)
         .background {
-            RoundedRectangle(cornerSize: CGSize(width: 22, height: 22))
+            RoundedRectangle(cornerSize: CGSize(width: 16, height: 16))
                 .fill(backgroundColor)
         }
     }

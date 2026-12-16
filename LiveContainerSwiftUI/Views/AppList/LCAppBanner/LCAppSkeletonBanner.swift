@@ -8,9 +8,9 @@ import SwiftUI
 struct LCAppSkeletonBanner: View {
     var body: some View {
         HStack {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 13)
                 .fill(Color.gray.opacity(0.3))
-                .frame(width: 60, height: 60)
+                .frame(width: 56, height: 56)
             
             VStack(alignment: .leading, spacing: 5) {
                 RoundedRectangle(cornerRadius: 4)
@@ -34,7 +34,7 @@ struct LCAppSkeletonBanner: View {
         }
         .padding()
         .frame(height: 88)
-        .background(RoundedRectangle(cornerRadius: 22).fill(Color.gray.opacity(0.1)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.gray.opacity(0.1)))
     }
     
 }

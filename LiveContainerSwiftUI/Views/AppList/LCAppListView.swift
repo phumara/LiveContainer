@@ -131,7 +131,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 })
                 .hidden()
                 
-                LazyVStack {
+                LazyVStack(spacing: 10) {
                     ForEach(filteredApps, id: \.self) { app in
                         LCAppBanner(appModel: app, delegate: self)
                     }
@@ -189,6 +189,16 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     }
 
                     let appCount = sharedModel.isHiddenAppUnlocked ? filteredApps.count + filteredHiddenApps.count : filteredApps.count
+                    let showsHiddenApps = sharedModel.hiddenApps.count > 0 && !LCUtils.appGroupUserDefault.bool(forKey: "LCStrictHiding")
+                    let showsInstallPrompt = appCount == 0 && searchContext.debouncedQuery.isEmpty && sharedModel.multiLCStatus != 2 && !showsHiddenApps
+                    if showsInstallPrompt {
+                        Image(systemName: "square.stack.3d.up")
+                            .font(.system(size: 44, weight: .light))
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 72)
+                            .padding(.bottom, 8)
+                            .accessibilityHidden(true)
+                    }
                     Text(appCount > 0 || searchContext.debouncedQuery != "" ? "lc.appList.appCounter %lld".localizeWithFormat(appCount) : (sharedModel.multiLCStatus == 2 ? "lc.appList.convertToSharedToShowInLC2".loc : "lc.appList.installTip".loc))
                         .padding(.horizontal)
                         .foregroundStyle(.gray)
@@ -196,6 +206,16 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                         .onTapGesture(count: 3) {
                             Task { await authenticateUser() }
                         }
+                    if showsInstallPrompt {
+                        Button("lc.appList.installFromIpa".loc) {
+                            choosingIPA = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color("FontColor"))
+                        .controlSize(.large)
+                        .disabled(installprogressVisible)
+                        .padding(.top, 12)
+                    }
                 }.animation(searchContext.isTyping ? nil : .easeInOut, value: LCUtils.appGroupUserDefault.bool(forKey: "LCStrictHiding"))
 
                 if sharedModel.multiLCStatus == 2 {

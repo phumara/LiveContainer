@@ -32,6 +32,28 @@ enum JITEnablerType : Int, CaseIterable, Identifiable {
     }
 }
 
+private struct LCSettingLabel: View {
+    let title: String
+    var detail: String? = nil
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(Color.accentColor)
+        }
+    }
+}
+
 struct LCSettingsView: View {
     @State var errorShow = false
     @State var errorInfo = ""
@@ -51,7 +73,7 @@ struct LCSettingsView: View {
     @AppStorage("LCOpenWebPageWithoutAsking") var silentOpenWebPage = false
     @AppStorage("LCDontSignApp", store: LCUtils.appGroupUserDefault) var dontSignApp = false
     @AppStorage("LCStrictHiding", store: LCUtils.appGroupUserDefault) var strictHiding = false
-    @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) var dynamicColors = true
+    @AppStorage("dynamicColors", store: LCUtils.appGroupUserDefault) var dynamicColors = false
     @AppStorage("darkModeIcon", store: LCUtils.appGroupUserDefault) var darkModeIcon = false
     
     @AppStorage("LCSideJITServerAddress", store: LCUtils.appGroupUserDefault) var sideJITServerAddress : String = ""
@@ -88,13 +110,13 @@ struct LCSettingsView: View {
                             Button {
                                 Task{ await importCertificate() }
                             } label: {
-                                Text("lc.settings.importCertificate".loc)
+                                LCSettingLabel(title: "lc.settings.importCertificate".loc, systemImage: "square.and.arrow.down")
                             }
                         } else {
                             Button {
                                 Task{ await removeCertificate() }
                             } label: {
-                                Text("lc.settings.removeCertificate".loc)
+                                LCSettingLabel(title: "lc.settings.removeCertificate".loc, systemImage: "trash")
                             }
                         }
                         if store == .AltStore || store == .SideStore {
@@ -102,9 +124,9 @@ struct LCSettingsView: View {
                                 Task{ await importCertificateFromSideStore() }
                             } label: {
                                 if certificateDataFound {
-                                    Text("lc.settings.refreshCertificateFromStore %@".localizeWithFormat(storeName))
+                                    LCSettingLabel(title: "lc.settings.refreshCertificateFromStore %@".localizeWithFormat(storeName), systemImage: "arrow.clockwise")
                                 } else {
-                                    Text("lc.settings.importCertificateFromStore %@".localizeWithFormat(storeName))
+                                    LCSettingLabel(title: "lc.settings.importCertificateFromStore %@".localizeWithFormat(storeName), systemImage: "square.and.arrow.down.on.square")
                                 }
                             }
                         }
@@ -112,7 +134,7 @@ struct LCSettingsView: View {
                         NavigationLink {
                             LCJITLessDiagnoseView()
                         } label: {
-                            Text("lc.settings.jitlessDiagnose".loc)
+                            LCSettingLabel(title: "lc.settings.jitlessDiagnose".loc, systemImage: "stethoscope")
                         }
 
                     } header: {
@@ -121,44 +143,72 @@ struct LCSettingsView: View {
                         Text("lc.settings.jitLessDesc".loc)
                     }
                 }
-                if (store != .Unknown && store != .ADP) || LCUtils.isAppGroupAltStoreLike() {
-                    Section{
+                Section {
+                    if (store != .Unknown && store != .ADP) || LCUtils.isAppGroupAltStoreLike() {
                         NavigationLink {
                             LCMultiLCManagementView()
                         } label: {
-                            if sharedModel.multiLCStatus == 0 {
-                                Text("lc.settings.multiLC".loc)
-                            } else if sharedModel.multiLCStatus == 2 {
-                                Text("lc.settings.multiLCIsSecond".loc)
-                            }
-                            
+                            LCSettingLabel(
+                                title: (sharedModel.multiLCStatus == 2 ? "lc.settings.multiLCIsSecond" : "lc.settings.multiLC").loc,
+                                detail: "lc.settings.multiLCDesc".loc,
+                                systemImage: "square.on.square"
+                            )
                         }
                         .disabled(sharedModel.multiLCStatus == 2)
-                        
-                        if(sharedModel.multiLCStatus == 2) {
+
+                        if sharedModel.multiLCStatus == 2 {
                             NavigationLink {
                                 LCJITLessDiagnoseView()
                             } label: {
-                                Text("lc.settings.jitlessDiagnose".loc)
+                                LCSettingLabel(title: "lc.settings.jitlessDiagnose".loc, systemImage: "stethoscope")
                             }
                         }
-                    } footer: {
-                        Text("lc.settings.multiLCDesc".loc)
                     }
-                }
-                
-                if #available(iOS 16.1, *) {
-                    Section {
+                    if #available(iOS 16.1, *) {
                         NavigationLink {
                             LCMultitaskSettingView()
                         } label: {
-                            Text("lc.appBanner.multitask".loc)
+                            LCSettingLabel(
+                                title: "lc.appBanner.multitask".loc,
+                                detail: "lc.settings.multitaskDesc".loc,
+                                systemImage: "macwindow.on.rectangle"
+                            )
                         }
-                    } footer: {
-                        Text("lc.settings.multitaskDesc".loc)
                     }
+                    Toggle(isOn: $silentSwitchApp) {
+                        LCSettingLabel(title: "lc.settings.silentSwitchApp".loc, detail: "lc.settings.silentSwitchAppDesc".loc, systemImage: "arrow.left.arrow.right")
+                    }
+                    Toggle(isOn: $silentOpenWebPage) {
+                        LCSettingLabel(title: "lc.settings.silentOpenWebPage".loc, detail: "lc.settings.silentOpenWebPageDesc".loc, systemImage: "link")
+                    }
+                    Toggle(isOn: $dontSignApp) {
+                        LCSettingLabel(title: "lc.settings.dontSign".loc, detail: "lc.settings.dontSignDesc".loc, systemImage: "signature")
+                    }
+                    if sharedModel.isHiddenAppUnlocked {
+                        Toggle(isOn: $strictHiding) {
+                            LCSettingLabel(title: "lc.settings.strictHiding".loc, detail: "lc.settings.strictHidingDesc".loc, systemImage: "eye.slash")
+                        }
+                    }
+                } header: {
+                    Text("lc.tabView.apps".loc)
                 }
-                
+
+                Section {
+                    Toggle(isOn: $dynamicColors) {
+                        LCSettingLabel(title: "lc.settings.dynamicColors".loc, detail: "lc.settings.dynamicColors.desc".loc, systemImage: "paintpalette")
+                    }
+                    if #available(iOS 18.0, *) {
+                        Toggle(isOn: $darkModeIcon) {
+                            LCSettingLabel(title: "lc.settings.darkModeIcon".loc, systemImage: "moon")
+                        }
+                    }
+                    Toggle(isOn: $frameShortIcon) {
+                        LCSettingLabel(title: "lc.settings.FrameIcon".loc, detail: "lc.settings.FrameIconDesc".loc, systemImage: "app.dashed")
+                    }
+                } header: {
+                    Text("lc.settings.interface".loc)
+                }
+
                 Section {
                     if JITEnabler == .SideJITServer || JITEnabler == .JITStreamerEBLegacy {
                         HStack {
@@ -184,13 +234,6 @@ struct LCSettingsView: View {
                         Text("lc.settings.jitEnabler".loc)
                     }
 
-                } header: {
-                    Text("JIT")
-                } footer: {
-                    Text("lc.settings.JitDesc".loc)
-                }
-                
-                Section {
                     Picker(selection: $selected32BitEmulator) {
                         ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
                             Text("lc.common.none".loc).tag("")
@@ -199,90 +242,34 @@ struct LCSettingsView: View {
                     } label: {
                         Text("lc.settings.selected32BitEmulator".loc)
                     }
-                }
-                
-                Section{
-                    Toggle(isOn: $dynamicColors) {
-                        Text("lc.settings.dynamicColors".loc)
-                    }
-                    if #available(iOS 18.0, *) {
-                        Toggle(isOn: $darkModeIcon) {
-                            Text("lc.settings.darkModeIcon".loc)
-                        }
-                    }
-                    
                 } header: {
-                    Text("lc.settings.interface".loc)
+                    Text("JIT")
                 } footer: {
-                    Text("lc.settings.dynamicColors.desc".loc)
-                }
-                Section{
-                    Toggle(isOn: $frameShortIcon) {
-                        Text("lc.settings.FrameIcon".loc)
-                    }
-                } header: {
-                    Text("lc.common.miscellaneous".loc)
-                } footer: {
-                    Text("lc.settings.FrameIconDesc".loc)
+                    Text("lc.settings.JitDesc".loc)
                 }
                 
-                Section {
-                    Toggle(isOn: $silentSwitchApp) {
-                        Text("lc.settings.silentSwitchApp".loc)
-                    }
-                } footer: {
-                    Text("lc.settings.silentSwitchAppDesc".loc)
-                }
-                
-                Section {
-                    Toggle(isOn: $silentOpenWebPage) {
-                        Text("lc.settings.silentOpenWebPage".loc)
-                    }
-                } footer: {
-                    Text("lc.settings.silentOpenWebPageDesc".loc)
-                }
-                
-                if sharedModel.isHiddenAppUnlocked {
-                    Section {
-                        Toggle(isOn: $strictHiding) {
-                            Text("lc.settings.strictHiding".loc)
-                        }
-                    } footer: {
-                        Text("lc.settings.strictHidingDesc".loc)
-                    }
-                }
-                
-                Section {
-                    Toggle(isOn: $dontSignApp) {
-                        Text("lc.settings.dontSign".loc)
-                    }
-                } footer: {
-                    Text("lc.settings.dontSignDesc".loc)
-                }
-
-                Section {
-                    Button {
-                        clearNotifications()
-                    } label: {
-                        Text("lc.settings.clearNotifications".loc)
-                    }
-                }
-
                 Section {
                     if sharedModel.multiLCStatus != 2 {
                         NavigationLink {
                             LCStorageManagementView()
                         } label: {
-                            Text("lc.settings.storageManagement".loc)
+                            LCSettingLabel(title: "lc.settings.storageManagement".loc, systemImage: "internaldrive")
                         }
                     }
                     NavigationLink {
                         LCDataManagementView()
                     } label: {
-                        Text("lc.settings.dataManagement".loc)
+                        LCSettingLabel(title: "lc.settings.dataManagement".loc, systemImage: "folder")
                     }
+                    Button {
+                        clearNotifications()
+                    } label: {
+                        LCSettingLabel(title: "lc.settings.clearNotifications".loc, systemImage: "bell.slash")
+                    }
+                } header: {
+                    Text("lc.common.data".loc)
                 }
-                
+
                 Section {
                     HStack {
                         Image("GitHub")
@@ -302,23 +289,26 @@ struct LCSettingsView: View {
                             openGitHub2()
                         }
                     }
+                    HStack {
+                        Image("GitHub")
+                        Link("Source code of this modified version", destination: URL(string: "https://github.com/phumara/LiveContainer/tree/ui-redesign")!)
+                    }
                 } header: {
                     Text("lc.settings.about".loc)
                 } footer: {
                     Text("lc.settings.warning".loc)
                 }
-                
-                VStack{
-                    Text(LCUtils.getVersionInfo())
-                        .foregroundStyle(.gray)
-                        .onTapGesture(count: 5) {
-                            sharedModel.developerMode = true
-                        }
-                }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                    .background(Color(UIColor.systemGroupedBackground))
-                    .listRowInsets(EdgeInsets())
-                
+
+                Text(LCUtils.getVersionInfo())
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 5) {
+                        sharedModel.developerMode = true
+                    }
+                    .listRowBackground(Color.clear)
+
                 if sharedModel.developerMode {
                     Section {
                         Toggle(isOn: $injectToLCItelf) {
