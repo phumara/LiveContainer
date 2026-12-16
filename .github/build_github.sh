@@ -1,7 +1,7 @@
 # copy lc
 # built from source because the released binary only runs on Apple silicon
 curl -fsSL -o dylibify.m https://raw.githubusercontent.com/LiveContainer/dylibify/5daf713df9fb07724510490c88aa8e00061be14a/main.m
-clang -framework Foundation dylibify.m -o dylibify || exit 1
+clang -fobjc-arc -framework Foundation dylibify.m -o dylibify || exit 1
 chmod +x dylibify
 brew install ldid
 
@@ -49,7 +49,8 @@ cd ..
 
 # SideStore
 mv ./tmp/Payload/SideStore.app ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework
-./dylibify ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib
+./dylibify ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib || exit 1
+otool -hv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib | grep -q DYLIB || { echo "SideStore was not converted to a dylib"; exit 1; }
 rm ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
 mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore.dylib ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
 ldid -S"" ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
