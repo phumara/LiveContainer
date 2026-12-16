@@ -1,3 +1,4 @@
+# Pushes to branches other than main only build; main also publishes a nightly release.
 name: Xcode - Build
 
 on: 
