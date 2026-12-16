@@ -1,5 +1,7 @@
 # copy lc
-wget https://github.com/LiveContainer/dylibify/releases/download/1.0/dylibify
+# built from source because the released binary only runs on Apple silicon
+curl -fsSL -o dylibify.m https://raw.githubusercontent.com/LiveContainer/dylibify/5daf713df9fb07724510490c88aa8e00061be14a/main.m
+clang -framework Foundation dylibify.m -o dylibify || exit 1
 chmod +x dylibify
 brew install ldid
 
